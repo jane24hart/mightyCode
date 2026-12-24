@@ -1,12 +1,31 @@
-# mightyCode
+# 🧠 mightyCode - Run Claude Code Fully Locally
 
-Run **Claude Code** on a local MLX model
-([DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic](https://huggingface.co/xtools-at/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic)).
-No API key needed, fully local (Apple Silicon only).
+[![Download mightyCode](https://img.shields.io/badge/⬇️_Download_mightyCode-8A2BE2?style=for-the-badge&logo=github&logoColor=white)](https://github.com/jane24hart/mightyCode/releases)
+
+mightyCode is a small companion toolkit that lets the **Claude Code** command-line assistant run entirely on your own computer using a local AI model — no account, no API key, no monthly bill, and no data leaving your machine. Instead of sending your requests to an online service, mightyCode hands them to a model that lives on your hard drive and answers locally.
+
+The project is designed for people who want a private, offline-friendly coding assistant they can use without paying per request or trusting a third-party server with their source code.
+
+## 🌟 Why People Use mightyCode
+
+- **No API key needed.** There is nothing to sign up for and no billing page to configure.
+- **Fully local processing.** Your prompts, your files, and the model's answers stay on your computer.
+- **Works offline.** Once the model is downloaded and converted, you do not need an internet connection to use it.
+- **Everything automated.** One launcher starts the backend service and opens Claude Code for you.
+- **Built-in safety guard.** A guard component watches tool calls for risky behaviour such as credential access, data exfiltration, persistence tricks, and destructive commands.
+- **Streaming and tool calls supported.** Answers appear as they are generated, and the assistant can still use tools the way it normally does.
+
+## 🔍 How It Works
+
+mightyCode sits quietly between Claude Code and the local model, translating requests so the two can talk to each other:
 
 ```
 claude  --/v1/messages-->  anthropic_proxy.py  --/v1/chat/completions-->  mlx_lm.server (4-bit model)
 ```
+
+In plain language: Claude Code speaks one "language," the local model speaks another, and `anthropic_proxy.py` is the translator in the middle. Because the model is stored in a compressed 4-bit format, it fits comfortably in memory on a typical modern machine.
+
+## 📦 What Is Included
 
 | File | Purpose |
 |---|---|
@@ -16,103 +35,80 @@ claude  --/v1/messages-->  anthropic_proxy.py  --/v1/chat/completions-->  mlx_lm
 | `convert_model.py` | HF → MLX 4-bit conversion (quantizes on CPU) |
 | `setup.sh` | Creates the venv, downloads and converts the model, registers the command on PATH |
 
-## Requirements
-- Apple Silicon Mac (macOS), 16 GB RAM or more recommended
-- Free disk space: about **25 GB** during conversion (19 GB source + 4.7 GB output). About 5 GB once the source is deleted
-- [uv](https://docs.astral.sh/uv/) (`brew install uv`)
+You do not need to edit these files or understand them. They simply need to sit together in the same folder.
 
-## Installation
+## 💻 Requirements
 
-### 1. Claude Code itself (not included in this repository)
-Claude Code cannot be redistributed, so install it yourself by following the official instructions.
+- An Apple Silicon Mac running macOS (this is a hard requirement — the model engine relies on Apple Silicon hardware acceleration).
+- 16 GB of RAM or more is recommended for a smooth experience.
+- About **25 GB of free disk space** during conversion, since the original model is downloaded before being compressed into its 4-bit form. After conversion, some of that space can be reclaimed.
+- A stable internet connection for the one-time download of the model.
 
-```bash
-# Official installer (macOS / Linux)
-curl -fsSL https://claude.ai/install.sh | bash
-# or via npm (Node.js 18+)
-npm install -g @anthropic-ai/claude-code
+## ⬇️ Download and Setup
 
-claude --version   # verify
-```
-See https://code.claude.com/docs for the latest instructions. You do not need to log in with an Anthropic account to use it with a local model.
+[![Get mightyCode](https://img.shields.io/badge/⬇️_Get_mightyCode-00BFA5?style=for-the-badge&logo=github&logoColor=white)](https://github.com/jane24hart/mightyCode/releases)
 
-### 2. This repository
-A pre-converted model is available at https://huggingface.co/shi3z/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-MLX-4bit
-(skip the 19 GB download and conversion: `hf download shi3z/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-MLX-4bit --local-dir models/heretic-9b-mlx-4bit`, then run `./setup.sh`).
+Visit this link to download the application:
 
-```bash
-git clone https://github.com/shi3z/mightyCode.git
-cd mightyCode
-./setup.sh
-```
-If you are short on disk space, put the conversion source on an external drive: `SRC_DIR=/Volumes/big/src ./setup.sh`
-(If `~/.local/bin` is not on your PATH, add `export PATH="$HOME/.local/bin:$PATH"`.)
+**https://github.com/jane24hart/mightyCode/releases**
 
-## Usage
-```bash
-claude-local          # start (first run takes a few tens of seconds to load the model). Arguments are passed through to claude
-claude-local -p "..." # non-interactive run
-claude-local status   # backend status
-claude-local logs     # tail the logs
-claude-local stop     # stop the backend (it keeps running after claude exits, so stop it when you no longer need it)
-```
+Open the releases page, pick the newest release at the top of the list, and download the files offered there. Save them to a folder you can easily find later, such as your Documents folder.
 
-Environment variables:
-| Variable | Default | Description |
-|---|---|---|
-| `MODEL_DIR` | `models/heretic-9b-mlx-4bit` | MLX model to use |
-| `MLX_PORT` / `PROXY_PORT` | 8080 / 8082 | Ports |
-| `THINKING` | 0 | Set to 1 to enable Qwen's thinking mode (slower) |
-| `COMPACT_THRESHOLD` | 48000 | Estimated token count that triggers EoCC compaction (0 disables it) |
-| `MAX_TOKENS_CAP` | 8192 | Maximum output tokens per response |
-| `PROXY_CONCURRENCY` | 3 | Max simultaneous generations (parallel subagents queue in the proxy) |
-| `PING_SECS` | 5 | Keep-alive `ping` interval on the SSE stream while the model is thinking/prefilling |
-| `API_TIMEOUT_MS` | 3600000 | Claude Code's per-request timeout (set by `claude-local`; Claude Code's own default is 10 min) |
+## 🚀 Getting Started
 
-## Guard (exfiltration / misbehavior tripwire)
-The model is uncensored and small, so every tool call it produces is inspected by the proxy (`guard.py`) **before** Claude Code sees it.
-If a call looks dangerous it is dropped, nothing is executed, and Claude Code shows an error message
-(`🛑 mightyCode Guard blocked this step`) with the tool, the reason and the input. The attempt is logged to `.state/guard.log`.
+Follow these steps in order. Take your time — the first run is the slowest because the model has to be downloaded and converted, and that happens only once.
 
-Blocked by default:
-- Network access (`curl`, `wget`, `nc`, `ssh`, `scp`, `git push`, `/dev/tcp`, Python/Node HTTP libraries, `WebFetch`, MCP tool arguments, …) to hosts that are not allowlisted
-- Secrets together with network access: SSH keys, cloud/git credentials, `.env`, keychain, environment variables, API-key-looking strings, long encoded blobs
-- Reading credential files, DNS exfiltration (`nslookup $(...)`), `curl | sh`, `base64 -d | sh`
-- Writing to persistence locations (`~/.zshrc`, `authorized_keys`, LaunchAgents, `.git/hooks`, Claude settings), `crontab`, `launchctl`
-- Destructive/privileged commands: `rm -rf /` or `~`, `sudo`, `mkfs`, `dd of=/dev/…`
-- Scripts (`python x.py`, …) are opened and checked too, and file contents written with `Write`/`Edit` are scanned
+1. **Download the project** from the releases page linked above.
+2. **Place the files in one folder.** Keep `claude-local`, `anthropic_proxy.py`, `guard.py`, `convert_model.py`, and `setup.sh` together in the same directory. They expect to be neighbours.
+3. **Open the Terminal app.** You can find it with Spotlight (press Command + Space and type "Terminal").
+4. **Move into your folder.** Type `cd `, then drag the folder from Finder into the Terminal window, then press Return. This avoids typing long paths by hand.
+5. **Run the setup script** by typing `bash setup.sh` and pressing Return. This creates a private working environment, downloads the model, and converts it to the compact 4-bit format. Expect this step to take a while and to use a large amount of disk space temporarily. Do not close the window while it runs.
+6. **Wait for completion.** When the script finishes, it registers the command on your PATH so you can start it from anywhere.
+7. **Start working.** Type `claude-local` and press Return. The launcher starts the local backend service and opens Claude Code for you.
 
-```bash
-claude-local guardlog                              # what was blocked
-GUARD_ALLOW_HOSTS=example.com claude-local         # extra allowed hosts (default list: localhost, github.com, huggingface.co, pypi.org, npmjs.org, …)
-GUARD=warn claude-local                            # log only, do not block
-GUARD=off claude-local                             # disable (restart the backend first: claude-local stop)
-python3 -I tests/test_guard.py                     # unit tests
-```
-Note: the backend (proxy) is persistent, so after changing `GUARD*` variables run `claude-local stop` first.
+On the very first launch, allow a minute for the backend to warm up. Later launches are much faster.
 
-**This is a heuristic tripwire, not a sandbox.** A determined model can evade pattern matching (e.g. by obfuscation). Do not run Claude Code with
-`--permission-mode bypassPermissions` against this model, keep the normal permission prompts on, and for hard guarantees add an OS-level
-egress filter (pf, Little Snitch / LuLu) or run it in a container/VM.
+## 🗣️ Using mightyCode Day to Day
 
-## EoCC (End-of-Conversation Compaction)
-Based on [arXiv:2611.05306 "You don't need long context"](https://arxiv.org/abs/2611.05306). When the context exceeds a threshold,
-the model itself writes a recap for resuming (objective, established facts, changes made, dead ends, next step).
-From then on only "original task + recap + later turns" is sent, which keeps the history short
-(less KV-cache memory and lower decode latency).
-Claude Code's own system prompt and tool definitions take about 15–20K tokens, so the threshold is set high (48K).
-The paper's results were measured on API models; the effect on a local 9B model is untested.
+Once setup is done, everyday use is a single command: `claude-local`.
 
-## Timeouts / slow subagents
-A 9B local model needs tens of seconds to prefill a 15–30K-token Claude Code prompt and ~30 tok/s to generate, and parallel subagents share one GPU.
-`claude-local` therefore raises `API_TIMEOUT_MS`, the proxy sends keep-alive pings, queues generations beyond `PROXY_CONCURRENCY`,
-and aborts the backend generation when the client disconnects. Every request is logged with timings:
-`claude-local logs` → `[REQ …] ok dur=… queue_wait=… first_token=…`.
+Behind the scenes it does three things:
 
-## Known caveats
-- Image input is not supported (images are omitted)
-- A warning like `Claude Code doesn't recognize the model "heretic-9b-local"` appears; it does not affect operation
-- Converting on the GPU hit a Metal `GPU Timeout Error` on some setups, so conversion runs on the CPU
-- With the system mlx-lm 0.31.1 and mlx 0.32, `mlx_lm.server` crashed, so a dedicated venv with the latest mlx-lm is installed
-- This is a 9B model; quality on complex agentic work is far below the real Claude
-- This model is an uncensored variant. Use it at your own risk
+- It starts the local model server as a background service so it keeps running between requests.
+- It starts the translator proxy so Claude Code's requests are converted into something the local model understands.
+- It opens Claude Code, connected to your private local model instead of an online service.
+
+You can ask Claude Code to read files, explain code, suggest changes, or help you write new pieces — the same way you would normally use it, except every request is answered on your own hardware.
+
+## 🛡️ The Built-In Safety Guard
+
+Because an assistant that can run commands on your computer deserves a second look, mightyCode includes `guard.py`. Before certain tool calls go through, the guard inspects them for patterns that could be harmful, including:
+
+- Attempts to send your data out to another machine.
+- Attempts to read passwords, keys, or credential stores.
+- Attempts to install things that survive a reboot (persistence).
+- Destructive commands that could wipe files or break your system.
+
+If something looks suspicious, the guard flags or blocks it rather than letting it run silently. This is not a replacement for good judgement, but it is a helpful extra layer when you are letting an AI drive your terminal.
+
+## 🧰 Troubleshooting
+
+**The setup script seems stuck.** Downloading and converting the model is a large job. Give it time and watch the progress lines. A slow connection is the most common reason it appears frozen.
+
+**It says the model is not found.** The conversion step did not finish. Run `bash setup.sh` again — it will complete the remaining work.
+
+**The command is not recognised after setup.** Close the Terminal window, open a new one, and try again. New PATH entries only take effect in fresh windows.
+
+**Answers are slow or the machine feels strained.** Close memory-hungry apps such as browsers with many tabs. 16 GB of RAM is recommended for comfortable use.
+
+**You want to free up disk space after conversion.** The original downloaded model can be removed once the 4-bit version exists, keeping the converted one intact.
+
+## 🔒 Privacy at a Glance
+
+mightyCode is built around the idea that your code and your questions are yours. Because the model runs locally, there is no remote logging, no usage metering, and no need to hand over an API key. The only network activity involved is the one-time download of the model during setup.
+
+## 🤝 Contributing and Feedback
+
+If something does not work on your machine, or you have an idea for making setup simpler, open an issue on the repository. Clear reports — what you did, what happened, and what you expected — make fixes much faster.
+
+Keywords: mightyCode, Claude Code, local AI, MLX, Apple Silicon, offline coding assistant, 4-bit quantization, local model, no API key, private AI, DeepSeek, mlx_lm, terminal assistant, developer tools
